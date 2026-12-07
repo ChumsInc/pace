@@ -5,30 +5,32 @@ import {numeralFormat} from "@/app/constants.ts";
 import Table from "react-bootstrap/Table";
 import {useSelector} from "react-redux";
 import {selectSort, selectSortedPace, setSort} from "@/ducks/customer/index.ts";
-import type {CustomerPaceRow} from "@/src/types.ts";
 import {useAppDispatch} from "@/app/configureStore.ts";
-import {useEffect, useState} from "react";
+import {startTransition, useEffect, useState} from "react";
 import {paceReducer, zeroTotal} from "@/src/utils.ts";
 import {useParams} from "react-router";
 import {DataTableRow, SortableTableTH} from "@chumsinc/sortable-tables";
 import type {SortProps} from "chums-types";
+import type {PaceCustomerRow} from "chums-types/sales";
 
 export default function CustomerPaceTable() {
     const dispatch = useAppDispatch();
     const {arDivisionNo, segment} = useParams<'arDivisionNo' | 'segment'>();
     const pace = useSelector(selectSortedPace);
     const sort = useSelector(selectSort);
-    const [filtered, setFiltered] = useState<CustomerPaceRow[]>(filterCustomerPace(pace, {arDivisionNo, segment}))
+    const [filtered, setFiltered] = useState<PaceCustomerRow[]>(filterCustomerPace(pace, {arDivisionNo, segment}))
     const [total, setTotal] = useState(zeroTotal);
 
     useEffect(() => {
-        const filtered = filterCustomerPace(pace, {arDivisionNo, segment});
-        const total = filtered.reduce(paceReducer, zeroTotal);
-        setFiltered(filtered);
-        setTotal(total);
+        startTransition(() => {
+            const filtered = filterCustomerPace(pace, {arDivisionNo, segment});
+            const total = filtered.reduce(paceReducer, zeroTotal);
+            setFiltered(filtered);
+            setTotal(total);
+        })
     }, [pace, arDivisionNo, segment]);
 
-    const sortChangeHandler = (nextSort: SortProps<CustomerPaceRow>) => {
+    const sortChangeHandler = (nextSort: SortProps<PaceCustomerRow>) => {
         dispatch(setSort(nextSort));
     }
 

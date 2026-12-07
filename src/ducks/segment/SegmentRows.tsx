@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 import {useSelector} from "react-redux";
 import {selectPace} from "./index";
 import PaceTR from "../../components/PaceTR";
@@ -24,11 +24,8 @@ export interface SegmentRowsProps {
 const SegmentRows = ({arDivisionNo}: SegmentRowsProps) => {
     const pace = useSelector(selectPace);
     const segments = useSelector(selectSegmentsList);
-    const [filtered, setFiltered] = useState(pace.filter(row => row.ARDivisionNo === arDivisionNo));
 
-    useEffect(() => {
-        setFiltered(pace.filter(row => row.ARDivisionNo === arDivisionNo));
-    }, [arDivisionNo, pace])
+    const filtered = pace.filter(row => row.ARDivisionNo === arDivisionNo);
 
     return (
         <>
@@ -41,7 +38,7 @@ const SegmentRows = ({arDivisionNo}: SegmentRowsProps) => {
                         )}
                         description={(
                             <SegmentLink arDivisionNo={row.ARDivisionNo} segment={row.Segment ?? 'NONE'}>
-                                {segments[row.Segment ?? '']?.Description ?? 'Unassigned'}
+                                {segments.find(segment => segment.CustomerType === row.Segment)?.Description ?? 'Unassigned'}
                             </SegmentLink>
                         )}
                         pace={row}

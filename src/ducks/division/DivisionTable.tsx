@@ -1,9 +1,8 @@
 import {useAppDispatch, useAppSelector} from "@/app/configureStore.ts";
-import {useSelector} from "react-redux";
 import Table from "react-bootstrap/Table";
 import PaceTR from "../../components/PaceTR";
 import {Fragment} from 'react';
-import {selectExpanded, selectPace, selectPaceTotal, toggleExpanded} from "./index";
+import {selectPaceByDivision, selectPaceTotal, toggleExpanded} from "./index";
 import SegmentRows from "../segment/SegmentRows";
 import Decimal from "decimal.js";
 import DivisionLink from "@/ducks/division/DivisionLink.tsx";
@@ -11,8 +10,7 @@ import DivisionLink from "@/ducks/division/DivisionLink.tsx";
 
 export default function DivisionTable() {
     const dispatch = useAppDispatch();
-    const expanded = useSelector(selectExpanded);
-    const pace = useAppSelector(selectPace);
+    const pace = useAppSelector(selectPaceByDivision);
     const total = useAppSelector(selectPaceTotal);
 
     const toggleHandler = (ARDivisionNo: string) => {
@@ -52,12 +50,12 @@ export default function DivisionTable() {
                                 )}
                                 pace={row}
                                 goal={row.goal ?? 0}
-                                toggled={expanded[row.ARDivisionNo]}
+                                toggled={row.expanded}
                                 onToggle={() => toggleHandler(row.ARDivisionNo)}
                                 showPercent
                                 progress={row.goal ? new Decimal(row.Pace).div(row.goal).toNumber() : undefined}
-                                trProps={{style: {borderBottomWidth: expanded[row.ARDivisionNo] ? 0 : undefined}}}/>
-                        {expanded[row.ARDivisionNo] && (<SegmentRows arDivisionNo={row.ARDivisionNo}/>)}
+                                trProps={{style: {borderBottomWidth: row.expanded ? 0 : undefined}}}/>
+                        {row.expanded && (<SegmentRows arDivisionNo={row.ARDivisionNo}/>)}
                     </Fragment>
                 ))
             }

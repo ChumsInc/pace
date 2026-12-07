@@ -1,5 +1,5 @@
-import YearSelect from "./YearSelect";
-import MonthSelect from "./MonthSelect";
+import YearSelect from "@/components/pace-date/YearSelect.tsx";
+import MonthSelect from "@/components/pace-date/MonthSelect.tsx";
 import ReloadButton from "../../components/ReloadButton";
 import Stack from 'react-bootstrap/Stack'
 import {useParams} from "react-router";

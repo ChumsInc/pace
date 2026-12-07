@@ -1,12 +1,11 @@
-import type {Division, DivisionPaceRow, PaceState} from "../../types";
+import type {Division, DivisionPaceRow, ExpandablePaceRow, PaceState} from "../../types";
 import {createEntityAdapter, createSelector, createSlice, type PayloadAction} from "@reduxjs/toolkit";
-import {loadByDivision, slowLoadByDivision} from "./actions";
+import {loadByDivision} from "./actions";
 import {localStorageKeys} from "../../api/preferences";
 import {LocalStore} from "@chumsinc/ui-utils";
-import type {SortProps} from "chums-types";
 import {paceReducer, zeroTotal} from "@/src/utils.ts";
 
-const adapter = createEntityAdapter<DivisionPaceRow, string>({
+const adapter = createEntityAdapter<ExpandablePaceRow, string>({
     selectId: (arg) => arg.ARDivisionNo,
     sortComparer: (a, b) => a.ARDivisionNo.localeCompare(b.ARDivisionNo),
 })
@@ -14,7 +13,7 @@ const adapter = createEntityAdapter<DivisionPaceRow, string>({
 const selectors = adapter.getSelectors();
 
 
-export interface ByDivisionState extends PaceState<DivisionPaceRow> {
+export interface ByDivisionState extends Omit<PaceState<DivisionPaceRow>, 'sort'> {
     expanded: {
         [key: string]: boolean;
     }
@@ -23,21 +22,11 @@ export interface ByDivisionState extends PaceState<DivisionPaceRow> {
 export const extraState: ByDivisionState = {
     year: null,
     month: null,
-    status: {
-        fast: 'idle',
-        slow: 'idle',
-    },
-    errors: {
-        fast: null,
-        slow: null,
-    },
+    status: 'idle',
+    error: null,
     updated: null,
     expanded: {
         ...LocalStore.getItem(localStorageKeys.divisionExpanded, {})
-    },
-    sort: {
-        field: 'ARDivisionNo',
-        ascending: true,
     }
 }
 
@@ -45,15 +34,17 @@ const divisionSlice = createSlice({
     name: 'division',
     initialState: adapter.getInitialState(extraState),
     reducers: {
-        setSort: (state, action: PayloadAction<SortProps<DivisionPaceRow>>) => {
-            state.sort = action.payload;
-        },
         toggleExpanded: (state, action: PayloadAction<string>) => {
-            state.expanded[action.payload] = !state.expanded[action.payload];
+            const expanded = selectors.selectById(state, action.payload).expanded ?? false
+            adapter.updateOne(state, {id: action.payload, changes: {expanded: !expanded}});
         },
-        dismissError: (state, action: PayloadAction<'fast' | 'slow'>) => {
-            state.errors[action.payload] = null;
-            state.status[action.payload] = 'idle';
+        toggleAllExpanded: (state, action: PayloadAction<boolean>) => {
+            const keys = selectors.selectIds(state);
+            keys.forEach(key => adapter.updateOne(state, {id: key, changes: {expanded: action.payload}}));
+        },
+        dismissError: (state) => {
+            state.error = null;
+            state.status = 'idle';
         }
     },
     extraReducers: (builder) => {
@@ -64,72 +55,46 @@ const divisionSlice = createSlice({
                 }
                 state.year = action.meta.arg.year;
                 state.month = action.meta.arg.month;
-                state.status.fast = 'loading';
-                state.errors.fast = null;
+                state.status = 'loading';
+                state.error = null;
             })
             .addCase(loadByDivision.fulfilled, (state, action) => {
                 adapter.setAll(state, action.payload.pace);
-                state.status.fast = 'fulfilled';
+                state.status = 'fulfilled';
             })
             .addCase(loadByDivision.rejected, (state, action) => {
-                state.status.fast = 'rejected';
-                state.errors.fast = action.error?.message ?? null;
+                state.status = 'rejected';
+                state.error = action.error?.message ?? null;
             })
-            .addCase(slowLoadByDivision.pending, (state) => {
-                state.status.slow = 'loading';
-                state.errors.slow = null;
-            })
-            .addCase(slowLoadByDivision.fulfilled, (state, action) => {
-                state.status.slow = 'fulfilled';
-                action.payload.invoiced.map(row => {
-                    const value = selectors.selectById(state, row.ARDivisionNo);
-                    if (!value) {
-                        adapter.addOne(state, {...zeroTotal, ARDivisionDesc: '', ...row})
-                    } else {
-                        adapter.updateOne(state, {id: row.ARDivisionNo, changes: {InvoiceTotal: row.InvoiceTotal}})
-                    }
-                })
-                state.updated = action.payload.timestamp;
-            })
-            .addCase(slowLoadByDivision.rejected, (state, action) => {
-                state.status.slow = 'rejected';
-                state.errors.slow = action.error?.message ?? null;
-            });
     },
     selectors: {
-        selectFastPaceStatus: (state) => state.status.fast,
-        selectFastPaceError: (state) => state.errors.fast,
-        selectSlowPaceStatus: (state) => state.status.slow,
-        selectSlowPaceError: (state) => state.errors.slow,
+        selectDivisionStatus: (state) => state.status,
+        selectDivisionError: (state) => state.error,
         selectDivisionsLastUpdated: (state) => state.updated,
-        selectSort: (state) => state.sort,
-        selectPace: (state) => selectors.selectAll(state),
+        selectPaceByDivision: (state) => selectors.selectAll(state),
         selectExpanded: (state) => state.expanded,
     }
 })
 
 export default divisionSlice;
 
-export const {setSort, toggleExpanded, dismissError} = divisionSlice.actions;
+export const {toggleExpanded, toggleAllExpanded, dismissError} = divisionSlice.actions;
 export const {
-    selectFastPaceStatus,
-    selectSlowPaceStatus,
-    selectFastPaceError,
-    selectSlowPaceError,
-    selectPace,
+    selectDivisionError,
+    selectDivisionStatus,
+    selectPaceByDivision,
     selectDivisionsLastUpdated,
-    selectSort,
     selectExpanded
 } = divisionSlice.selectors;
 
 
 export const selectDivisionPaceLoading = createSelector(
-    [selectFastPaceStatus],
+    [selectDivisionStatus],
     (fast) => fast === 'loading'
 )
 
 export const selectDivisions = createSelector(
-    [selectPace],
+    [selectPaceByDivision],
     (pace): Division[] => {
         return pace.map(div => {
             const {ARDivisionNo, ARDivisionDesc} = div;
@@ -142,10 +107,15 @@ export const selectDivisions = createSelector(
 )
 
 export const selectPaceTotal = createSelector(
-    [selectPace],
+    [selectPaceByDivision],
     (pace) => {
         return pace
             .filter(row => row.ARDivisionNo !== '10')
             .reduce(paceReducer, zeroTotal);
     }
+)
+
+export const selectIsExpanded = createSelector(
+    [selectPaceByDivision],
+    (pace) => pace.some(row => row.expanded)
 )

@@ -1,19 +1,17 @@
 import {type ChangeEvent, useId} from 'react';
-import {useAppDispatch, useAppSelector} from "@/app/configureStore";
-import {selectMonth, setMonth} from "./index";
 import FormLabel from 'react-bootstrap/FormLabel';
 import FormSelect from 'react-bootstrap/FormSelect';
 import InputGroup from 'react-bootstrap/InputGroup';
+import {usePaceDate} from "@/components/pace-date/usePaceDate.ts";
 
 
 const MonthSelect = () => {
-    const dispatch = useAppDispatch();
-    const month = useAppSelector(selectMonth);
+    const {paceMonth, setPaceMonth} = usePaceDate();
     const selectId = useId();
 
 
     const changeHandler = (ev: ChangeEvent<HTMLSelectElement>) => {
-        dispatch(setMonth(ev.target.value));
+        setPaceMonth(ev.target.value);
     }
 
     return (
@@ -21,7 +19,7 @@ const MonthSelect = () => {
             <InputGroup.Text>
                 <FormLabel htmlFor={selectId} column="sm">Month</FormLabel>
             </InputGroup.Text>
-            <FormSelect id={selectId} value={month} onChange={changeHandler}>
+            <FormSelect id={selectId} value={paceMonth} onChange={changeHandler}>
                 <option value="01">January</option>
                 <option value="02">February</option>
                 <option value="03">March</option>

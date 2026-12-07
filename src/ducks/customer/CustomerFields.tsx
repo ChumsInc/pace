@@ -1,4 +1,3 @@
-import type {CustomerPaceRow} from "@/src/types.ts";
 import {customerKey} from "@/ducks/customer/utils.ts";
 import type {SortableTableField} from "@chumsinc/sortable-tables";
 import CustomerLink from "@/ducks/customer/CustomerLink.tsx";
@@ -6,8 +5,9 @@ import classNames from "classnames";
 import Decimal from "decimal.js";
 import {numeralFormat} from "@/app/constants.ts";
 import numeral from "numeral";
+import type {PaceCustomerRow} from "chums-types/sales";
 
-export const customerFields: SortableTableField<CustomerPaceRow>[] = [
+export const customerFields: SortableTableField<PaceCustomerRow>[] = [
     {
         field: 'CustomerNo',
         title: 'Customer',

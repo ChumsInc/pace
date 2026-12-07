@@ -1,31 +1,26 @@
-import type {CustomerPaceRow, PaceState} from "../../types";
+import type {PaceState} from "../../types";
 import {createEntityAdapter, createSelector, createSlice, type PayloadAction} from "@reduxjs/toolkit";
-import {loadCustomers, slowLoadCustomers} from "./actions";
+import {loadCustomers} from "./actions";
 import {customerKey} from "./utils";
 import type {SortProps} from "chums-types";
-import {customerPaceSorter, zeroTotal} from "@/src/utils.ts";
+import {customerPaceSorter} from "@/src/utils.ts";
+import type {PaceCustomerRow} from "chums-types/sales";
 
 
-const adapter = createEntityAdapter<CustomerPaceRow, string>({
+const adapter = createEntityAdapter<PaceCustomerRow, string>({
     selectId: (arg) => customerKey(arg),
     sortComparer: (a, b) => customerKey(a).localeCompare(customerKey(b))
 })
 const selectors = adapter.getSelectors();
 
 
-export type CustomerState = PaceState<CustomerPaceRow>
+export type CustomerState = PaceState<PaceCustomerRow>
 
 const extraState: CustomerState = {
     year: null,
     month: null,
-    status: {
-        fast: 'idle',
-        slow: 'idle'
-    },
-    errors: {
-        fast: null,
-        slow: null,
-    },
+    status: 'idle',
+    error: null,
     updated: null,
     sort: {
         field: 'PrevOpenOrderTotal',
@@ -37,54 +32,34 @@ const customerSlice = createSlice({
     name: "customer",
     initialState: adapter.getInitialState(extraState),
     reducers: {
-        setSort: (state, action: PayloadAction<SortProps<CustomerPaceRow>>) => {
+        setSort: (state, action: PayloadAction<SortProps<PaceCustomerRow>>) => {
             state.sort = action.payload;
         },
-        dismissError: (state, action: PayloadAction<'fast' | 'slow'>) => {
-            state.errors[action.payload] = null;
-            state.status[action.payload] = 'idle';
+        dismissError: (state) => {
+            state.error = null;
+            state.status = 'idle';
         }
     },
     extraReducers: (builder) => {
         builder
             .addCase(loadCustomers.pending, (state) => {
-                state.status.fast = 'loading';
+                state.status = 'loading';
             })
             .addCase(loadCustomers.fulfilled, (state, action) => {
-                state.status.fast = 'fulfilled';
-                state.errors.fast = null;
+                state.status = 'fulfilled';
+                state.error = null;
                 adapter.setAll(state, action.payload.pace);
                 state.updated = action.payload.timestamp;
             })
             .addCase(loadCustomers.rejected, (state, action) => {
-                state.status.fast = 'rejected';
-                state.errors.fast = action.error?.message ?? null;
+                state.status = 'rejected';
+                state.error = action.error?.message ?? null;
             })
-            .addCase(slowLoadCustomers.pending, (state) => {
-                state.status.slow = 'loading';
-            })
-            .addCase(slowLoadCustomers.fulfilled, (state, action) => {
-                state.status.slow = 'fulfilled';
-                action.payload.invoiced.forEach(row => {
-                    const value = selectors.selectById(state, customerKey(row));
-                    if (!value) {
-                        adapter.addOne(state, {...zeroTotal, ...row})
-                    } else {
-                        adapter.updateOne(state, {id: customerKey(row), changes: {InvoiceTotal: row.InvoiceTotal}})
-                    }
-                })
-                state.updated = action.payload.timestamp;
-            })
-            .addCase(slowLoadCustomers.rejected, (state, action) => {
-                state.status.slow = 'rejected';
-                state.errors.slow = action.error?.message ?? null;
-            })
+
     },
     selectors: {
-        selectFastPaceStatus: (state) => state.status.fast,
-        selectFastPaceError: (state) => state.errors.fast,
-        selectSlowPaceStatus: (state) => state.status.slow,
-        selectSlowPaceError: (state) => state.errors.slow,
+        selectCustomerPaceStatus: (state) => state.status,
+        selectCustomerPaceError: (state) => state.error,
         selectCustomersLastUpdated: (state) => state.updated,
         selectSort: (state) => state.sort,
         selectPace: (state) => selectors.selectAll(state),
@@ -93,17 +68,15 @@ const customerSlice = createSlice({
 
 export const {setSort, dismissError} = customerSlice.actions;
 export const {
-    selectFastPaceStatus,
-    selectFastPaceError,
-    selectSlowPaceError,
-    selectSlowPaceStatus,
+    selectCustomerPaceStatus,
+    selectCustomerPaceError,
     selectSort,
     selectCustomersLastUpdated,
     selectPace,
 } = customerSlice.selectors;
 
 export const selectCustomerPaceLoading = createSelector(
-    [selectFastPaceStatus],
+    [selectCustomerPaceStatus],
     (fast) => fast === 'loading'
 )
 

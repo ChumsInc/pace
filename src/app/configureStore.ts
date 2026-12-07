@@ -6,7 +6,6 @@ import {type TypedUseSelectorHook, useDispatch, useSelector} from "react-redux";
 import segmentSlice from "../ducks/segment";
 import segmentListSlice from "../ducks/segment-list";
 import customerSlice from "../ducks/customer";
-import profileSlice from "../ducks/profile";
 
 const rootReducer = combineReducers({
     [appSlice.reducerPath]: appSlice.reducer,
@@ -14,7 +13,6 @@ const rootReducer = combineReducers({
     [segmentSlice.reducerPath]: segmentSlice.reducer,
     [customerSlice.reducerPath]: customerSlice.reducer,
     [segmentListSlice.reducerPath]: segmentListSlice.reducer,
-    [profileSlice.reducerPath]: profileSlice.reducer,
 })
 
 const store = configureStore({

@@ -1,80 +1,51 @@
-import {useEffect, useRef, useState} from 'react';
+import {startTransition, useCallback, useEffect, useRef} from 'react';
 import {useSelector} from "react-redux";
 import {useParams} from "react-router";
-import {selectDates} from "@/ducks/app";
 import Button from "react-bootstrap/Button";
-import {loadCustomers, slowLoadCustomers} from "../ducks/customer/actions";
-import {useAppDispatch} from "../app/configureStore";
-import {loadByDivision, slowLoadByDivision} from "../ducks/division/actions";
-import {loadBySegment, slowLoadBySegment} from "../ducks/segment/actions";
-import {selectExpanded, selectDivisionPaceLoading} from "@/ducks/division";
-import {selectCustomerPaceLoading} from "@/ducks/customer";
-import {selectSegmentsPaceLoading} from "@/ducks/segment";
-import {selectProfileValid} from "@/ducks/profile";
+import {loadCustomers} from "../ducks/customer/actions";
+import {useAppDispatch, useAppSelector} from "../app/configureStore";
+import {loadByDivision} from "../ducks/division/actions";
+import {loadBySegment} from "../ducks/segment/actions";
+import {selectIsExpanded} from "@/ducks/division";
+import {usePaceDate} from "@/components/pace-date/usePaceDate.ts";
+import {useProfile} from "@/components/profile/useProfile.ts";
+import {selectPaceLoading} from "@/ducks/common-selectors.ts";
 
-const ReloadButton = () => {
+export default function ReloadButton() {
     const dispatch = useAppDispatch();
-    const valid = useSelector(selectProfileValid);
-    const dates = useSelector(selectDates);
+    const {paceYear, paceMonth, isCurrentPace} = usePaceDate();
+    const {valid} = useProfile();
     const params = useParams<'arDivisionNo'>();
-    const expanded = useSelector(selectExpanded);
-    const divisionsLoading = useSelector(selectDivisionPaceLoading);
-    const customersLoading = useSelector(selectCustomerPaceLoading);
-    const segmentsLoading = useSelector(selectSegmentsPaceLoading);
-
-    const [loading, setLoading] = useState<boolean>(divisionsLoading || customersLoading || segmentsLoading);
-    const [currentYear, setCurrentYear] = useState(new Date().getFullYear().toString());
-    const [currentMonth, setCurrentMonth] = useState((new Date().getMonth() + 1).toString().padStart(2, '0'));
+    const expanded = useSelector(selectIsExpanded);
     const intervalRef = useRef<number>(0);
+    const loading = useAppSelector(selectPaceLoading);
 
-
-    useEffect(() => {
-        if (!loading) {
-            setCurrentYear(new Date().getFullYear().toString());
-            setCurrentMonth((new Date().getMonth() + 1).toString().padStart(2, '0'));
-        }
-    }, [loading]);
-
-    useEffect(() => {
-        const currentYear = new Date().getFullYear().toString();
-        const currentMonth = (new Date().getMonth() + 1).toString().padStart(2, '0');
-        setCurrentYear(currentYear);
-        setCurrentMonth(currentMonth);
-        if (valid && dates.year === currentYear && dates.month === currentMonth) {
-            intervalRef.current = window.setInterval(reloadHandler, 15 * 60 * 1000);
-        }
-        return () => {
-            window.clearInterval(intervalRef.current);
-        }
-    }, [dates, valid, loading]);
-
-    useEffect(() => {
-        setLoading(divisionsLoading || customersLoading || segmentsLoading);
-    }, [divisionsLoading, customersLoading, segmentsLoading]);
-
-    const reloadHandler = () => {
+    const reloadHandler = useCallback(() => {
         if (!valid) {
             return;
         }
-        dispatch(loadByDivision({...dates}));
+        dispatch(loadByDivision({year: paceYear, month: paceMonth}));
+
+        if (expanded) {
+            dispatch(loadBySegment({year: paceYear, month: paceMonth}))
+        }
 
         if (params.arDivisionNo) {
-            dispatch(loadCustomers({...dates, ARDivisionNo: params.arDivisionNo}));
-            if (dates.year === currentYear && dates.month === currentMonth) {
-                dispatch(slowLoadCustomers({...dates, ARDivisionNo: params.arDivisionNo}));
-            }
-        } else {
-            if (dates.year === currentYear && dates.month === currentMonth) {
-                dispatch(slowLoadByDivision({...dates}));
-            }
-            if (Object.keys(expanded).length && Object.values(expanded).filter(val => val).length) {
-                dispatch(loadBySegment({...dates}))
-                if (dates.year === currentYear && dates.month === currentMonth) {
-                    dispatch(slowLoadBySegment({...dates}));
-                }
-            }
+            dispatch(loadCustomers({year: paceYear, month: paceMonth, ARDivisionNo: params.arDivisionNo}));
         }
-    }
+
+    }, [valid, dispatch, paceYear, paceMonth, params.arDivisionNo, expanded])
+
+    useEffect(() => {
+        startTransition(() => {
+            if (valid && isCurrentPace()) {
+                intervalRef.current = window.setInterval(reloadHandler, 15 * 60 * 1000);
+            }
+        })
+        return () => {
+            window.clearInterval(intervalRef.current);
+        }
+    }, [isCurrentPace, valid, loading, reloadHandler]);
 
     return (
         <Button type="button" disabled={!valid || loading}
@@ -84,5 +55,3 @@ const ReloadButton = () => {
         </Button>
     )
 }
-
-export default ReloadButton;

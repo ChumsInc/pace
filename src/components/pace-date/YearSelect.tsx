@@ -1,22 +1,19 @@
-import {type ChangeEvent, useId, useState} from 'react';
-import {useAppDispatch} from "@/app/configureStore";
-import {useSelector} from "react-redux";
-import {selectYear, setYear} from "./index";
+import {type ChangeEvent, useId} from 'react';
 import FormLabel from 'react-bootstrap/FormLabel';
 import FormSelect from 'react-bootstrap/FormSelect';
 import InputGroup from 'react-bootstrap/InputGroup';
+import {usePaceDate} from "@/components/pace-date/usePaceDate.ts";
 
 const years = [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1];
 
 export default function YearSelect() {
-    const dispatch = useAppDispatch();
-    const year = useSelector(selectYear);
-    const [currentYear] = useState(new Date().getFullYear());
+    const {paceYear, setPaceYear} = usePaceDate();
     const selectId = useId();
+    const currentYear = new Date().getFullYear();
 
 
     const yearChangeHandler = (ev: ChangeEvent<HTMLSelectElement>) => {
-        dispatch(setYear(ev.target.value));
+        setPaceYear(ev.target.value)
     }
 
     return (
@@ -26,7 +23,7 @@ export default function YearSelect() {
                     Year
                 </FormLabel>
             </InputGroup.Text>
-            <FormSelect id={selectId} value={year} onChange={yearChangeHandler}>
+            <FormSelect id={selectId} value={paceYear} onChange={yearChangeHandler}>
                 {years.map(y => currentYear + y)
                     .sort()
                     .reverse()

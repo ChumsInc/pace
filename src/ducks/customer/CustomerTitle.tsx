@@ -8,7 +8,7 @@ export default function CustomerTitle() {
     const segments = useSelector(selectSegmentsList);
     const {arDivisionNo, segment} = useParams<'arDivisionNo' | 'segment'>();
     const [currentDivision] = divisions.filter(row => row.ARDivisionNo === arDivisionNo);
-    const currentSegment = segments[segment ?? ''];
+    const currentSegment = segments.find(row => row.CustomerType === segment);
 
     return (
         <div>

@@ -1,48 +1,61 @@
-import {useCallback, useEffect, useRef} from 'react';
-import {useAppDispatch, useAppSelector} from "@/app/configureStore";
+import {startTransition, useCallback, useEffect, useRef} from 'react';
+import {useAppDispatch} from "@/app/configureStore";
 import {useSelector} from "react-redux";
 import {useParams} from "react-router";
 import type {PaceArgs} from "../../types";
-import {loadCustomers, slowLoadCustomers} from "./actions";
-import {selectDates, selectShouldLoadSlowPace} from "../app";
+import {loadCustomers} from "./actions";
 import {selectDivisionsLastUpdated} from "@/ducks/division";
 import {loadByDivision} from "../division/actions";
 import CustomerAlerts from "@/ducks/customer/CustomerAlerts.tsx";
 import CustomerPaceTable from "@/ducks/customer/CustomerPaceTable.tsx";
-import {selectProfileValid} from "@/ducks/profile";
+import {usePaceDate} from "@/components/pace-date/usePaceDate.ts";
+import {useProfile} from "@/components/profile/useProfile.ts";
+import {useRefreshCounter} from "@/components/refresh/useRefreshCounter.ts";
 
 
 const PaceByCustomer = () => {
     const dispatch = useAppDispatch();
-    const valid = useAppSelector(selectProfileValid);
+    const {paceYear, paceMonth, isCurrentPace} = usePaceDate();
+    const {valid} = useProfile();
+    const {setUpdated, getCounter} = useRefreshCounter();
     const {arDivisionNo} = useParams<'arDivisionNo' | 'segment'>();
-    const shouldLoadSlowPace = useAppSelector(selectShouldLoadSlowPace);
-    const dates = useSelector(selectDates);
     const divisionsLoaded = useSelector(selectDivisionsLastUpdated);
     const timer = useRef<number>(0)
 
-    const loadHandler = useCallback((args: PaceArgs, shouldLoadSlowPace: boolean) => {
+    const loadHandler = useCallback((args: PaceArgs) => {
         if (!divisionsLoaded) {
             dispatch(loadByDivision(args));
         }
         dispatch(loadCustomers(args));
-        if (shouldLoadSlowPace) {
-            dispatch(slowLoadCustomers(args));
-        }
-    }, [dispatch, divisionsLoaded]);
+        setUpdated();
+    }, [dispatch, divisionsLoaded, setUpdated]);
+
+    useEffect(() => {
+        startTransition(() => {
+            loadHandler({
+                ARDivisionNo: arDivisionNo,
+                year: paceYear,
+                month: paceMonth
+            });
+        })
+    }, [arDivisionNo, paceYear, paceMonth, isCurrentPace, loadHandler])
 
     useEffect(() => {
         if (!valid) {
             return;
         }
-        loadHandler({...dates, ARDivisionNo: arDivisionNo}, shouldLoadSlowPace);
         timer.current = window.setInterval(() => {
-            loadHandler({...dates, ARDivisionNo: arDivisionNo, refresh: true}, shouldLoadSlowPace);
+            loadHandler({
+                year: paceYear,
+                month: paceMonth,
+                ARDivisionNo: arDivisionNo,
+                refresh: getCounter()
+            });
         }, 10 * 60 * 1000);
         return () => {
             window.clearInterval(timer.current);
         }
-    }, [valid, arDivisionNo, shouldLoadSlowPace, dates, loadHandler]);
+    }, [valid, arDivisionNo, paceYear, paceMonth, isCurrentPace, loadHandler, getCounter]);
 
     return (
         <div className="mt-5">

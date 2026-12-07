@@ -3,8 +3,8 @@ import type {PaceRow} from "../types";
 import Decimal from "decimal.js";
 import NumericTD from "./NumericTD";
 import numeral from "numeral";
-import Button from 'react-bootstrap/Button'
 import styled from "styled-components";
+import ToggleDivisionButton from "@/components/ExpandToggleButton.tsx";
 
 const ProgressTableRow = styled.tr({
     '--bs-table-bg': 'transparent',
@@ -40,19 +40,14 @@ const PaceTR = ({
                 }: PaceRowProps) => {
     const {style, ...otherProps} = trProps ?? {};
     const progressStyle: CSSProperties = {
-        backgroundSize: `${Math.min(Math.max(progress ?? 0,0), 1) * 100}% 5px`,
+        backgroundSize: `${Math.min(Math.max(progress ?? 0, 0), 1) * 100}% 5px`,
         ...style,
     }
 
     return (
         <ProgressTableRow style={progressStyle} {...otherProps}>
             <td>
-                {!!onToggle && (
-                    <Button aria-label="expand row" type="button" size="sm" onClick={onToggle}
-                            variant="link">
-                        {toggled ? <span className="bi-chevron-bar-up"/> : <span className="bi-chevron-down"/>}
-                    </Button>
-                )}
+                <ToggleDivisionButton toggled={toggled} onClick={onToggle}/>
             </td>
             <td>{link}</td>
             <td>{description}</td>
