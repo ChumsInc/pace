@@ -119,3 +119,4 @@ export const selectIsExpanded = createSelector(
     [selectPaceByDivision],
     (pace) => pace.some(row => row.expanded)
 )
+

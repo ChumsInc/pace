@@ -57,9 +57,12 @@ const PaceTR = ({
             <NumericTD value={pace.HeldOrderTotal}/>
             <NumericTD value={pace.Pace}/>
             {goal !== undefined && Number(goal) !== 0 && (<NumericTD value={goal}/>)}
-            {goal !== undefined && Number(goal) === 0 && (<td/>)}
+            {goal !== undefined && Number(goal) === 0 && (
+                <td className="text-end text-secondary">&mdash;</td>
+            )}
             {showPercent && (
-                <td align="right">
+                <td className="text-end">
+                    {!goal && <span className="text-secondary">&mdash;</span>}
                     {goal !== undefined && Number(goal) !== 0 && (
                         <span>
                             {numeral(new Decimal(pace.Pace).div(goal).toString()).format('0,0.0%')}
@@ -67,10 +70,9 @@ const PaceTR = ({
                     )}
                 </td>
             )}
-            {showPercent && !goal && (
-                <td align="right"/>
+            {!showPercent && (
+                <td className="text-end text-secondary">&mdash;</td>
             )}
-            {!showPercent && goal !== undefined && Number(goal) === 0 && (<td align="right"/>)}
         </ProgressTableRow>
     )
 }

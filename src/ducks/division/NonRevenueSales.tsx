@@ -13,7 +13,7 @@ export default function NonRevenueSales() {
             <Table responsive="sm">
                 <thead>
                 <tr style={{fontWeight: 700, fontSize: '1rem'}}>
-                    <th><span className="visually-hidden">Division</span></th>
+                    <th><span aria-label="Not Expandable"></span></th>
                     <th colSpan={2}>Division</th>
                     <th className="text-end">Invoiced</th>
                     <th className="text-end">Open Orders</th>
@@ -40,9 +40,6 @@ export default function NonRevenueSales() {
                                     </DivisionLink>)}
                                 pace={row}
                                 goal={row.goal}
-                                // toggled={false}
-                                // onToggle={() => {
-                                // }}
                                 showPercent
                                 trProps={{className: 'my-3'}}/>
                         </Fragment>

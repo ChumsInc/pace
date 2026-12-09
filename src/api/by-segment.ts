@@ -30,11 +30,13 @@ export async function fetchBySegment(year: string, month: string, ARDivisionNo: 
         const params = new URLSearchParams();
         params.set('year', year);
         params.set('month', month);
+        if (ARDivisionNo) {
+            params.set('arDivisionNo', ARDivisionNo);
+        }
         if (refresh) {
             params.set('refresh', String(+refresh))
         }
-        const url = `/api/v2/sales/pace/:ARDivisionNo/segment.json?${params.toString()}`
-            .replace(':ARDivisionNo', encodeURIComponent(ARDivisionNo));
+        const url = `/api/v2/sales/pace/segments.json?${params.toString()}`;
         const response = await fetchJSON<PaceResponse<PaceSegmentRow>>(url);
         if (isErrorResponse(response) || !response) {
             return Promise.reject(new Error(response?.error ?? 'Unable to load segment pace'));
