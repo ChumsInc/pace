@@ -10,12 +10,9 @@ export default function PaceBreadcrumbs() {
     const divisions = useAppSelector(selectDivisions);
     const segments = useAppSelector(selectSegmentsList);
 
-    const currentDivision = divisions.find(row => row.ARDivisionNo === arDivisionNo);
-    const currentSegment = segments.find(row => row.CustomerType === segment);
+    const [currentDivision] = divisions.filter(row => row.ARDivisionNo === arDivisionNo);
+    const currentSegment = segments[segment ?? ''];
 
-    if (!currentDivision) {
-        return null;
-    }
 
     return (
         <Breadcrumb>

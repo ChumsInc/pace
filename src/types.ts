@@ -1,5 +1,4 @@
 import type {SortProps, UserProfile} from "chums-types";
-import type {CustomerTypeCount, PaceCustomerRow, PaceDivisionRow} from "chums-types/sales";
 
 export interface Month {
     value: string;
@@ -12,7 +11,7 @@ export interface PaceArgs {
     ARDivisionNo?: string;
     Segment?: string;
     CustomerNo?: string;
-    refresh?: boolean | number;
+    refresh?: boolean;
 }
 
 export interface DivisionKey {
@@ -63,37 +62,34 @@ export interface SlowPaceRow {
     InvoiceTotal: string | number;
 }
 
-export type Status = 'idle' | 'loading' | 'fulfilled' | 'rejected';
+export type Status = 'idle'|'loading'|'fulfilled'|'rejected';
 
 export interface PaceState<S = unknown> {
     year: string | null;
     month: string | null;
-    status: Status
-    error: string|null,
-    updated: string | null,
+    status: {
+        fast: Status;
+        slow: Status;
+    }
+    errors: {
+        fast: string|null;
+        slow: string|null;
+    },
+    updated: string|null,
     sort: SortProps<S>
 }
 
-
-export interface ExpandablePaceRow extends PaceDivisionRow {
-    expanded?: boolean;
-}
 export interface DivisionPaceRow extends DivisionKey, PaceRow {
     ARDivisionDesc: string;
-    expanded?: boolean;
 }
 
 export interface SlowDivisionPaceRow extends DivisionKey, SlowPaceRow {
 }
 
 export interface DivisionPaceResponse {
-    pace: PaceDivisionRow[];
+    pace: DivisionPaceRow[];
     timestamp: string;
-}
-
-export interface CustomerPaceResponse {
-    pace: PaceCustomerRow[];
-    timestamp: string;
+    error?: string;
 }
 
 export interface SegmentPaceRow extends SegmentKey, PaceRow {
@@ -118,12 +114,19 @@ export interface Segment {
 }
 
 export interface SegmentList {
-    [key: string]: CustomerTypeCount;
+    [key: string]: Segment;
 }
 
 export interface CustomerPaceRow extends CustomerKey, PaceRow {
     CustomerName: string;
     Segment: string | null;
+}
+
+
+export interface CustomerPaceResponse {
+    pace: CustomerPaceRow[];
+    timestamp: string;
+    error?: string;
 }
 
 export interface SlowCustomerPaceRow extends CustomerKey, SlowPaceRow {
@@ -139,16 +142,8 @@ export interface UserValidationResponse {
 }
 
 export interface CustomerFilter {
-    arDivisionNo?: string | null;
-    segment?: string | null;
+    arDivisionNo?:string|null;
+    segment?: string|null;
 }
 
-export type PaceType = 'fast' | 'slow';
-
-export interface PaceResponse<T = unknown> {
-    pace: T[];
-}
-
-export interface LocalPaceResponse<T = unknown> extends PaceResponse<T> {
-    timestamp: string;
-}
+export type PaceType = 'fast'|'slow';

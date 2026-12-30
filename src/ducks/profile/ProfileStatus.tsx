@@ -1,9 +1,32 @@
+import {useEffect, useRef} from 'react';
+import {useAppDispatch} from "@/app/configureStore";
+import {useSelector} from "react-redux";
+import {loadUserValidation, selectProfileError, selectProfileLoading, selectProfileValid} from "./index";
 import Alert from "react-bootstrap/Alert";
 import ProgressBar from "react-bootstrap/ProgressBar";
-import {useProfile} from "@/components/profile/useProfile.ts";
 
 const ProfileStatus = () => {
-    const {valid, error, loading} = useProfile()
+    const dispatch = useAppDispatch();
+    const valid = useSelector(selectProfileValid);
+    const loading = useSelector(selectProfileLoading);
+    const error = useSelector(selectProfileError);
+    const intervalHandle = useRef<number>(0)
+
+
+    useEffect(() => {
+        dispatch(loadUserValidation());
+    }, [dispatch]);
+
+    useEffect(() => {
+        if (valid) {
+            intervalHandle.current = window.setInterval(() => {
+                dispatch(loadUserValidation())
+            }, 30 * 60 * 1000);
+        }
+        return () => {
+            window.clearTimeout(intervalHandle.current);
+        }
+    }, [valid, loading, dispatch]);
 
     return (
         <div className="mt-1">

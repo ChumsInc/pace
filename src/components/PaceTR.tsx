@@ -3,8 +3,8 @@ import type {PaceRow} from "../types";
 import Decimal from "decimal.js";
 import NumericTD from "./NumericTD";
 import numeral from "numeral";
+import Button from 'react-bootstrap/Button'
 import styled from "styled-components";
-import ToggleDivisionButton from "@/components/ExpandToggleButton.tsx";
 
 const ProgressTableRow = styled.tr({
     '--bs-table-bg': 'transparent',
@@ -40,14 +40,19 @@ const PaceTR = ({
                 }: PaceRowProps) => {
     const {style, ...otherProps} = trProps ?? {};
     const progressStyle: CSSProperties = {
-        backgroundSize: `${Math.min(Math.max(progress ?? 0, 0), 1) * 100}% 5px`,
+        backgroundSize: `${Math.min(Math.max(progress ?? 0,0), 1) * 100}% 5px`,
         ...style,
     }
 
     return (
         <ProgressTableRow style={progressStyle} {...otherProps}>
             <td>
-                <ToggleDivisionButton toggled={toggled} onClick={onToggle}/>
+                {!!onToggle && (
+                    <Button aria-label="expand row" type="button" size="sm" onClick={onToggle}
+                            variant="link">
+                        {toggled ? <span className="bi-chevron-bar-up"/> : <span className="bi-chevron-down"/>}
+                    </Button>
+                )}
             </td>
             <td>{link}</td>
             <td>{description}</td>
@@ -57,12 +62,9 @@ const PaceTR = ({
             <NumericTD value={pace.HeldOrderTotal}/>
             <NumericTD value={pace.Pace}/>
             {goal !== undefined && Number(goal) !== 0 && (<NumericTD value={goal}/>)}
-            {goal !== undefined && Number(goal) === 0 && (
-                <td className="text-end text-secondary">&mdash;</td>
-            )}
+            {goal !== undefined && Number(goal) === 0 && (<td/>)}
             {showPercent && (
-                <td className="text-end">
-                    {!goal && <span className="text-secondary">&mdash;</span>}
+                <td align="right">
                     {goal !== undefined && Number(goal) !== 0 && (
                         <span>
                             {numeral(new Decimal(pace.Pace).div(goal).toString()).format('0,0.0%')}
@@ -70,9 +72,10 @@ const PaceTR = ({
                     )}
                 </td>
             )}
-            {!showPercent && (
-                <td className="text-end text-secondary">&mdash;</td>
+            {showPercent && !goal && (
+                <td align="right"/>
             )}
+            {!showPercent && goal !== undefined && Number(goal) === 0 && (<td align="right"/>)}
         </ProgressTableRow>
     )
 }

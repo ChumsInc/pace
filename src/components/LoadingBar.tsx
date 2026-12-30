@@ -1,15 +1,23 @@
+import {useEffect, useState} from 'react';
+import {selectDivisionPaceLoading} from "@/ducks/division";
+import {selectCustomerPaceLoading} from "@/ducks/customer";
+import {selectSegmentsPaceLoading} from "@/ducks/segment";
 import {ProgressBar} from "react-bootstrap";
 import {useAppSelector} from "@/app/configureStore.ts";
-import {selectPaceErrors, selectPaceLoading} from "@/ducks/common-selectors.ts";
-import Alert from "react-bootstrap/Alert";
 
 const LoadingBar = () => {
-    const loading = useAppSelector(selectPaceLoading);
-    const error = useAppSelector(selectPaceErrors);
+    const divisionsLoading = useAppSelector(selectDivisionPaceLoading);
+    const customersLoading = useAppSelector(selectCustomerPaceLoading);
+    const segmentsLoading = useAppSelector(selectSegmentsPaceLoading);
+    const [loading, setLoading] = useState(divisionsLoading || segmentsLoading || customersLoading);
+
+    useEffect(() => {
+        setLoading(divisionsLoading || segmentsLoading || customersLoading);
+    }, [divisionsLoading, customersLoading, segmentsLoading]);
+
     return (
         <div>
-            {loading && <ProgressBar striped={true} animated={true} now={100} style={{height: '5px'}} className="mb-1"/>}
-            {error && <Alert variant="danger" className="mb-1">{error}</Alert>}
+            {loading && <ProgressBar striped={true} animated={true} now={100} style={{height: '5px'}}/>}
         </div>
     )
 }

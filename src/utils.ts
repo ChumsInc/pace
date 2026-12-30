@@ -1,9 +1,9 @@
 import Decimal from "decimal.js";
+import type {CustomerPaceRow, PaceRow, SlowPace, SlowPaceRow} from "./types";
 import {customerKey} from "./ducks/customer/utils";
-import type {ErrorResponse, SortProps} from "chums-types";
-import type {PaceCustomerRow, PaceRow} from 'chums-types/sales'
+import type {SortProps} from "chums-types";
 
-export function paceReducer(pv: PaceRow, cv: PaceRow):PaceRow {
+export const paceReducer = (pv: PaceRow, cv: PaceRow) => {
     return {
         InvoiceTotal: new Decimal(pv.InvoiceTotal).add(cv.InvoiceTotal).toString(),
         PrevOpenOrderTotal: new Decimal(pv.PrevOpenOrderTotal).add(cv.PrevOpenOrderTotal).toString(),
@@ -14,7 +14,17 @@ export function paceReducer(pv: PaceRow, cv: PaceRow):PaceRow {
     }
 }
 
-export const customerPaceSorter = (sort: SortProps<PaceCustomerRow>) => (a: PaceCustomerRow, b: PaceCustomerRow): number => {
+export const paceRow = <T extends PaceRow>(slowPace: SlowPace<SlowPaceRow>, keyFn: (row: T) => string) => (row: T): T => {
+    return {
+        ...row,
+        InvoiceTotal: slowPace[keyFn(row)]?.InvoiceTotal ?? row.InvoiceTotal,
+        Pace: new Decimal(slowPace[keyFn(row)]?.InvoiceTotal ?? row.InvoiceTotal)
+            .add(row.OpenOrderTotal).add(row.PrevOpenOrderTotal).add(row.HeldOrderTotal).toString(),
+    }
+}
+
+
+export const customerPaceSorter = (sort: SortProps<CustomerPaceRow>) => (a: CustomerPaceRow, b: CustomerPaceRow): number => {
     const {field, ascending} = sort;
     const sortMod = ascending ? 1 : -1;
     switch (field) {
@@ -52,8 +62,4 @@ export const zeroTotal: PaceRow = {
     HeldOrderTotal: 0,
     Pace: 0,
     goal: 0,
-}
-
-export function isErrorResponse<T = unknown>(arg:T|ErrorResponse|null):arg is ErrorResponse {
-    return (arg as ErrorResponse).error !== undefined;
 }

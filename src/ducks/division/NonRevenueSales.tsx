@@ -2,18 +2,17 @@ import Table from "react-bootstrap/Table";
 import {Fragment} from "react";
 import PaceTR from "@/components/PaceTR.tsx";
 import {useAppSelector} from "@/app/configureStore.ts";
-import {selectPaceByDivision} from "@/ducks/division/index.ts";
+import {selectPace} from "@/ducks/division/index.ts";
 import DivisionLink from "@/ducks/division/DivisionLink.tsx";
 
 export default function NonRevenueSales() {
-    const pace = useAppSelector(selectPaceByDivision);
+    const pace = useAppSelector(selectPace);
     return (
         <div className="mt-5">
             <h2>Non-Revenue Sales</h2>
             <Table responsive="sm">
                 <thead>
                 <tr style={{fontWeight: 700, fontSize: '1rem'}}>
-                    <th><span aria-label="Not Expandable"></span></th>
                     <th colSpan={2}>Division</th>
                     <th className="text-end">Invoiced</th>
                     <th className="text-end">Open Orders</th>
@@ -40,6 +39,9 @@ export default function NonRevenueSales() {
                                     </DivisionLink>)}
                                 pace={row}
                                 goal={row.goal}
+                                // toggled={false}
+                                // onToggle={() => {
+                                // }}
                                 showPercent
                                 trProps={{className: 'my-3'}}/>
                         </Fragment>
