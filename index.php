@@ -14,6 +14,7 @@ $ui = new WebUI2([
     'contentFile' => 'body.inc.php',
     'title' => 'Pace Report',
     'requiredRoles' => [Groups::PACE],
+    'description' => 'Sage 100 2026'
 ]);
 $ui->addViteManifest()
     ->render();
